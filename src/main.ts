@@ -77,9 +77,9 @@ async function run() {
       IngressSettings,
       getInput('ingress_settings') || IngressSettings.ALLOW_ALL,
     );
-    const maxInstanceCount = presence(getInput('max_instance_count'));
+    const maxInstanceCount = stringToInt(getInput('max_instance_count'));
     const maxInstanceRequestConcurrency = stringToInt(getInput('max_instance_request_concurrency'));
-    const minInstanceCount = presence(getInput('min_instance_count'));
+    const minInstanceCount = stringToInt(getInput('min_instance_count'));
     const [secretEnvironmentVariables, secretVolumes] = parseSecrets(getInput('secrets'));
     const serviceAccount = presence(getInput('service_account'));
     const serviceTimeout = parseDuration(getInput('service_timeout'));
@@ -137,9 +137,9 @@ async function run() {
         availableMemory: availableMemory,
         environmentVariables: environmentVariables,
         ingressSettings: ingressSettings,
-        maxInstanceCount: maxInstanceCount ? +maxInstanceCount : undefined,
+        maxInstanceCount: maxInstanceCount,
         maxInstanceRequestConcurrency: maxInstanceRequestConcurrency,
-        minInstanceCount: minInstanceCount ? +minInstanceCount : undefined,
+        minInstanceCount: minInstanceCount,
         secretEnvironmentVariables: secretEnvironmentVariables,
         secretVolumes: secretVolumes,
         serviceAccountEmail: serviceAccount,
