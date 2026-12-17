@@ -446,3 +446,92 @@ test('#parentFromName', { concurrency: true }, async (suite) => {
     });
   }
 });
+
+test('#computeUpdateMask', { concurrency: true }, async (suite) => {
+  const client = new CloudFunctionsClient();
+
+  const cases: {
+    name: string;
+    input: CloudFunction;
+    expected: string;
+  }[] = [
+    {
+      name: 'only lists fields that were set',
+      input: {
+        name: 'projects/p/locations/l/functions/f',
+        environment: Environment.GEN_2,
+      },
+      expected: 'name,environment',
+    },
+    {
+      name: 'ignores nested fields that were not set',
+      input: {
+        name: 'projects/p/locations/l/functions/f',
+        serviceConfig: {
+          ingressSettings: IngressSettings.ALLOW_ALL,
+        },
+      },
+      expected: 'name,serviceConfig.ingressSettings',
+    },
+    {
+      name: 'keeps false and zero',
+      input: {
+        name: 'projects/p/locations/l/functions/f',
+        serviceConfig: {
+          allTrafficOnLatestRevision: false,
+          maxInstanceCount: 0,
+          minInstanceCount: 0,
+          ingressSettings: IngressSettings.ALLOW_ALL,
+        },
+      },
+      expected: [
+        'name',
+        'serviceConfig.allTrafficOnLatestRevision',
+        'serviceConfig.ingressSettings',
+        'serviceConfig.maxInstanceCount',
+        'serviceConfig.minInstanceCount',
+      ].join(','),
+    },
+    {
+      name: 'walks buildConfig, serviceConfig, and eventTrigger',
+      input: {
+        name: 'projects/p/locations/l/functions/f',
+        buildConfig: {
+          runtime: 'nodejs22',
+          entryPoint: 'hello',
+        },
+        serviceConfig: {
+          availableMemory: '256Mi',
+          ingressSettings: IngressSettings.ALLOW_ALL,
+        },
+        eventTrigger: {
+          eventType: 'google.cloud.audit.log.v1.written',
+        },
+      },
+      expected: [
+        'name',
+        'buildConfig.runtime',
+        'buildConfig.entryPoint',
+        'serviceConfig.availableMemory',
+        'serviceConfig.ingressSettings',
+        'eventTrigger.eventType',
+      ].join(','),
+    },
+    {
+      name: 'empty nested objects do not add keys',
+      input: {
+        name: 'projects/p/locations/l/functions/f',
+        buildConfig: {},
+        eventTrigger: {},
+      },
+      expected: 'name',
+    },
+  ];
+
+  for await (const tc of cases) {
+    await suite.test(tc.name, async () => {
+      const actual = client.computeUpdateMask(tc.input);
+      assert.deepStrictEqual(actual, tc.expected);
+    });
+  }
+});
